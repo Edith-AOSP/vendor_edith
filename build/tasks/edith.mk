@@ -28,3 +28,24 @@ edith: $(INTERNAL_OTA_PACKAGE_TARGET) $(DEFAULT_GOAL)
 		echo -e "\t SHA256: `cat $${_pkg}.sha256sum | awk '{print $$1}' `"; \
 		echo -e "\t Size: `du -sh "$$_pkg" | awk '{print $$1}' `"; \
 		echo -e "\t =================================================================================================================="
+
+# Target-files and OTA from one build invocation, so the saved target-files zip is the exact
+# baseline the running build came from.
+EDITH_TARGET_FILES := $(PRODUCT_OUT)/obj/PACKAGING/target_files_intermediates/$(PRODUCT_NAME)-target_files.zip
+
+.PHONY: edith-ota-full edith-ota-incremental
+edith-ota-full: target-files-package ota_from_target_files
+	$(hide) _cdate=$$(date -u -d @$$(cat $(BUILD_DATETIME_FILE)) +%Y%m%d-%H%M); \
+		_pkg="$(PRODUCT_OUT)/$(EDITH_BUILD_VERSION)-$${_cdate}-$(EDITH_BUILD_TYPE)-full-ota.zip"; \
+		$(HOST_OUT_EXECUTABLES)/ota_from_target_files $(EDITH_TARGET_FILES) "$$_pkg"; \
+		$(SHA256) "$$_pkg" | sed "s|$(PRODUCT_OUT)/||" > "$${_pkg}.sha256sum"; \
+		echo "Target files baseline: $(EDITH_TARGET_FILES)"; \
+		echo "Full OTA: $$_pkg"
+
+edith-ota-incremental: target-files-package ota_from_target_files
+	$(hide) test -n "$(EDITH_TARGET_FILES_BASELINE)" || (echo "EDITH_TARGET_FILES_BASELINE is required (the target-files zip the device is running)"; false)
+	$(hide) _cdate=$$(date -u -d @$$(cat $(BUILD_DATETIME_FILE)) +%Y%m%d-%H%M); \
+		_pkg="$(PRODUCT_OUT)/$(EDITH_BUILD_VERSION)-$${_cdate}-$(EDITH_BUILD_TYPE)-incremental-ota.zip"; \
+		$(HOST_OUT_EXECUTABLES)/ota_from_target_files -i $(EDITH_TARGET_FILES_BASELINE) $(EDITH_TARGET_FILES) "$$_pkg"; \
+		$(SHA256) "$$_pkg" | sed "s|$(PRODUCT_OUT)/||" > "$${_pkg}.sha256sum"; \
+		echo "Incremental OTA: $$_pkg"
