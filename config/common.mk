@@ -79,6 +79,27 @@ PRODUCT_PACKAGES += \
 PRODUCT_COPY_FILES += \
     vendor/edith/config/permissions/edith-sysconfig.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/sysconfig/edith-sysconfig.xml
 
+# Freeform window management support. Devices that do not ship the floating-window feature set
+# TARGET_SUPPORT_FREEFORM := false, which drops the permission XML and the corner masks.
+TARGET_SUPPORT_FREEFORM ?= true
+
+ifeq ($(TARGET_SUPPORT_FREEFORM),true)
+# AOSP ships android.software.freeform_window_management only in pc_core_hardware.xml, which is
+# the PC/desktop profile; the phone profile installs handheld_core_hardware.xml and would not
+# declare it, leaving WMShell's freeform task listener disabled.
+PRODUCT_COPY_FILES += \
+    frameworks/native/data/etc/android.software.freeform_window_management.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.software.freeform_window_management.xml
+
+# HyperOS smooth-corner coverage masks (512x512 alpha with the full mip chain). MiRenderEngine
+# loads them from this exact path; the clip and its stroke sample the same mask.
+PRODUCT_COPY_FILES += \
+    vendor/edith/prebuilt/common/etc/data_741236.bin:$(TARGET_COPY_OUT_PRODUCT)/etc/data_741236.bin \
+    vendor/edith/prebuilt/common/etc/data_741237.bin:$(TARGET_COPY_OUT_PRODUCT)/etc/data_741237.bin
+
+# The Edith sidebar depends on the freeform windowing mode.
+PRODUCT_PACKAGES += EdithSidebar
+endif
+
 # Lineage-specific init rc file
 PRODUCT_COPY_FILES += \
     vendor/edith/prebuilt/common/etc/init/init.edith-system_ext.rc:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/init/init.edith-system_ext.rc
