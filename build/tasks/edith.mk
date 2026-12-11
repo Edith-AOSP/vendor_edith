@@ -13,20 +13,18 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-EDITH_TARGET_PACKAGE := $(PRODUCT_OUT)/$(EDITH_BUILD_VERSION).zip
-
 SHA256 := prebuilts/build-tools/path/$(HOST_PREBUILT_TAG)/sha256sum
 
 .PHONY: edith
-$(EDITH_TARGET_PACKAGE): $(INTERNAL_OTA_PACKAGE_TARGET)
-	$(hide) mv $(INTERNAL_OTA_PACKAGE_TARGET) $(EDITH_TARGET_PACKAGE)
-	$(hide) $(SHA256) $(EDITH_TARGET_PACKAGE) | sed "s|$(PRODUCT_OUT)/||" > $(EDITH_TARGET_PACKAGE).sha256sum
-	@echo " "
-	@echo -e "\t ================================================= Build complete ================================================="
-	@echo -e "\t Zip: $(EDITH_TARGET_PACKAGE)"
-	@echo -e "\t SHA256: `cat $(EDITH_TARGET_PACKAGE).sha256sum | awk '{print $$1}' `"
-	@echo -e "\t Size: `du -sh $(EDITH_TARGET_PACKAGE) | awk '{print $$1}' `"
-	@echo -e "\t =================================================================================================================="
-
-.PHONY: edith
-edith: $(EDITH_TARGET_PACKAGE) $(DEFAULT_GOAL)
+edith: $(INTERNAL_OTA_PACKAGE_TARGET) $(DEFAULT_GOAL)
+	$(hide) _cdate=$$(date -u -d @$$(cat $(BUILD_DATETIME_FILE)) +%Y%m%d-%H%M); \
+		_pkg="$(PRODUCT_OUT)/$(EDITH_BUILD_VERSION)-$${_cdate}-$(EDITH_BUILD_TYPE).zip"; \
+		rm -f "$(PRODUCT_OUT)"/$(EDITH_BUILD_VERSION)-*-$(EDITH_BUILD_TYPE).zip "$(PRODUCT_OUT)"/$(EDITH_BUILD_VERSION)-*-$(EDITH_BUILD_TYPE).zip.sha256sum; \
+		ln -f $(INTERNAL_OTA_PACKAGE_TARGET) "$$_pkg"; \
+		$(SHA256) "$$_pkg" | sed "s|$(PRODUCT_OUT)/||" > "$${_pkg}.sha256sum"; \
+		echo " "; \
+		echo -e "\t ================================================= Build complete ================================================="; \
+		echo -e "\t Zip: $$_pkg"; \
+		echo -e "\t SHA256: `cat $${_pkg}.sha256sum | awk '{print $$1}' `"; \
+		echo -e "\t Size: `du -sh "$$_pkg" | awk '{print $$1}' `"; \
+		echo -e "\t =================================================================================================================="
