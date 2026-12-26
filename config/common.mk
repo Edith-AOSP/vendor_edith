@@ -114,6 +114,10 @@ PRODUCT_COPY_FILES += \
 
 # The Edith sidebar depends on the freeform windowing mode.
 PRODUCT_PACKAGES += EdithSidebar
+
+# Enable SurfaceFlinger's rounded-corner layer path (freeform windows, PiP, captions).
+PRODUCT_VENDOR_PROPERTIES += \
+    ro.surface_flinger.supports_rounded_corners=1
 endif
 
 # Lineage-specific init rc file
